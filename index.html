@@ -3,13 +3,38 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
 <title>风所抵达的地方</title>
 <link rel="icon" href="data:,">
-<link rel="preload" href="assets/flight-JGJKIZUM.js" as="script">
+<link rel="preload" href="assets/flight-EJSOWD6C.js" as="script">
+<link rel="manifest" href="app.webmanifest">
 <style>
 #opening{position:fixed;inset:0;display:block;z-index:1;pointer-events:none;transition:opacity .55s}
 #opening img{width:100%;height:100%;object-fit:cover;display:block}
 #opening.ready{opacity:0}
 #status{z-index:3}
 </style>
+<script>
+// A tap on the opening image can arrive before the player or its MP3s.
+// Use that gesture immediately and hand the same context to the mixer.
+;(() => {
+  const Context=window.AudioContext||window.webkitAudioContext
+  if(!Context)return
+  let audio
+  const inputs=['pointerdown','pointerup','keydown','touchend','click']
+  function start(){
+    if(document.hidden)return
+    try{
+      audio??=new Context({latencyHint:'interactive'})
+      if(audio.state!=='running')audio.resume().catch(()=>{})
+    }catch{} // The mixer retries if audio is unavailable during page startup.
+  }
+  window.takeFlightAudio=()=>{
+    for(const event of inputs)window.removeEventListener(event,start,true)
+    delete window.takeFlightAudio
+    return audio
+  }
+  for(const event of inputs)window.addEventListener(event,start,{capture:true,passive:true})
+  start()
+})()
+</script>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#132738;color:white;font:14px/1.6 system-ui,"Microsoft YaHei",sans-serif;overflow:hidden}
 canvas{width:100vw;height:100dvh;display:block;touch-action:none}
@@ -48,6 +73,8 @@ details input,select{width:64%}
  #chapters button{gap:5px;padding:5px 7px}
 }
 [hidden]{display:none}
+#audioHint{position:fixed;bottom:max(7dvh,calc(16px + env(safe-area-inset-bottom)));left:50%;transform:translate(-50%,5px);white-space:nowrap;font-size:13px;letter-spacing:.06em;padding:8px 16px;background:#102f456b;backdrop-filter:blur(12px);border:1px solid #fff4;border-radius:25px;pointer-events:none;opacity:0;transition:opacity .45s,transform .45s}
+#audioHint.visible{opacity:1;transform:translate(-50%,0)}
 </style>
 <picture id="opening"><source media="(orientation:portrait)" srcset="assets/open-portrait-09146e826bf1.webp"><img src="assets/open-coast-64512fd277c5.webp" fetchpriority="high" alt=""></picture>
 <canvas id="view"></canvas>
@@ -77,7 +104,8 @@ details input,select{width:64%}
 </details>
 </aside>
 <div id="status" hidden></div>
-<script defer src="assets/flight-JGJKIZUM.js" onerror="document.getElementById('status').hidden=false;document.getElementById('status').textContent='未能载入航程，请刷新重试'"></script>
+<div id="audioHint" role="status"></div>
+<script defer src="assets/flight-EJSOWD6C.js" onerror="document.getElementById('status').hidden=false;document.getElementById('status').textContent='未能载入航程，请刷新重试'"></script>
 <!--
 Deep Star Maps 2020 · NASA/Goddard Space Flight Center Scientific Visualization Studio · Ernie Wright · Gaia DR2: ESA/Gaia/DPAC · https://svs.gsfc.nasa.gov/4851/
 The MIT License
